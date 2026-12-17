@@ -114,6 +114,8 @@ class WTFScriptEngine {
             }
         }
         if (metadata.thanks) formAttrs += ` data-thanks="${escapeAttr(metadata.thanks)}"`;
+        // layout: one-at-a-time -> the runtime shows one question per screen
+        if (metadata.layout) formAttrs += ` data-layout="${escapeAttr(metadata.layout)}"`;
 
         // Form tag - validation handled by wtf-validation.js
         let output = context.isMultiStep

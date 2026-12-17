@@ -381,6 +381,206 @@
         form.replaceWith(box);
     }
 
+
+    // ---------- One question at a time (layout: one-at-a-time) ----------
+
+    const ONE_CSS = `
+form[data-layout="one-at-a-time"] [data-wtf-off] { display: none !important; }
+form[data-layout="one-at-a-time"] .wtf-step > .wtf-step-nav { display: none !important; }
+form[data-layout="one-at-a-time"] .wtf-one-nav { display: flex; justify-content: space-between; gap: 12px; }
+form[data-layout="one-at-a-time"] .wtf-one-nav .wtf-next,
+form[data-layout="one-at-a-time"] .wtf-one-nav .wtf-submit { margin-left: auto; }
+form[data-layout="one-at-a-time"] .wtf-screen-enter { animation: wtfScreenIn .25s ease-out; }
+@keyframes wtfScreenIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { form[data-layout="one-at-a-time"] .wtf-screen-enter { animation: none; } }`;
+
+    function injectOneCss() {
+        if (document.getElementById('wtf-one-css')) return;
+        const style = document.createElement('style');
+        style.id = 'wtf-one-css';
+        style.textContent = ONE_CSS;
+        document.head.appendChild(style);
+    }
+
+    function isQuestion(el) {
+        return el.classList.contains('form-group');
+    }
+
+    // Walk the form in order and cut it into screens: each question together
+    // with the text right before it. Text with no question after it in its
+    // section is added to the last screen, or becomes a screen of its own.
+    function buildScreens(form) {
+        const containers = form.querySelectorAll('.wtf-step').length
+            ? Array.from(form.querySelectorAll('.wtf-step'))
+            : [form];
+        const screens = [];
+        containers.forEach(container => {
+            const items = [];
+            const walk = parent => {
+                Array.from(parent.children).forEach(child => {
+                    if (child.matches('.wtf-step-nav, .wtf-step-title, .wtf-progress, .req-legend, .wtf-one-nav')) return;
+                    if (child.matches('.wtf-cond, .wtf-store')) { walk(child); return; }
+                    items.push(child);
+                });
+            };
+            walk(container);
+
+            let pending = [];
+            let lastScreen = null;
+            items.forEach(el => {
+                pending.push(el);
+                if (isQuestion(el)) {
+                    lastScreen = { step: container, items: pending, question: el };
+                    screens.push(lastScreen);
+                    pending = [];
+                }
+            });
+            if (pending.length) {
+                const onlyButtons = pending.every(el => el.matches('button, .form-btn'));
+                if (lastScreen && !onlyButtons) lastScreen.items.push(...pending);
+                else if (!lastScreen) screens.push({ step: container, items: pending, question: null });
+                else lastScreen.items.push(...pending);
+            }
+        });
+        return screens;
+    }
+
+    function initOneAtATime(form) {
+        injectOneCss();
+        const screens = buildScreens(form);
+        if (!screens.length) return;
+        const allItems = screens.flatMap(s => s.items);
+        const steps = Array.from(form.querySelectorAll('.wtf-step'));
+
+        // Progress bar (reuse the multi-step one, or add one)
+        let progress = form.querySelector('.wtf-progress');
+        if (!progress) {
+            progress = document.createElement('div');
+            progress.className = 'wtf-progress';
+            form.insertBefore(progress, form.firstChild);
+        }
+        progress.innerHTML = '<div class="wtf-progress-bar"><div class="wtf-progress-fill" style="width:0%"></div></div>';
+        const fill = progress.querySelector('.wtf-progress-fill');
+
+        // Navigation: Back / Next, and Submit on the last screen
+        form.querySelectorAll('button.form-btn[type="submit"]').forEach(b => b.setAttribute('data-wtf-off', ''));
+        const nav = document.createElement('div');
+        nav.className = 'wtf-step-nav wtf-one-nav';
+        nav.innerHTML = '<button type="button" class="wtf-btn wtf-prev">\u2039 Back</button>'
+            + '<button type="button" class="wtf-btn wtf-next">Next \u203a</button>'
+            + '<button type="submit" class="wtf-btn wtf-submit">Submit</button>';
+        form.appendChild(nav);
+        const prevBtn = nav.querySelector('.wtf-prev');
+        const nextBtn = nav.querySelector('.wtf-next');
+        const submitBtn = nav.querySelector('.wtf-submit');
+
+        // A screen is skipped when its question is hidden by skip logic
+        const isLive = s => !(s.question ? isHiddenByCondition(s.question) : s.items.every(isHiddenByCondition));
+        const nextLive = (from, dir) => {
+            for (let i = from + dir; i >= 0 && i < screens.length; i += dir) if (isLive(screens[i])) return i;
+            return -1;
+        };
+
+        let current = -1;
+        function show(index, focus) {
+            current = index;
+            const screen = screens[index];
+            allItems.forEach(el => el.setAttribute('data-wtf-off', ''));
+            screen.items.forEach(el => {
+                el.removeAttribute('data-wtf-off');
+                el.classList.remove('wtf-screen-enter');
+            });
+            if (screen.question) { void screen.question.offsetWidth; screen.question.classList.add('wtf-screen-enter'); }
+            steps.forEach(s => s.classList.toggle('active', s === screen.step));
+            form.dataset.screen = index;
+
+            const live = screens.map((s, i) => i).filter(i => isLive(screens[i]));
+            const pos = Math.max(0, live.indexOf(index));
+            fill.style.width = ((pos + 1) / live.length * 100) + '%';
+
+            const isLast = nextLive(index, 1) === -1;
+            prevBtn.style.visibility = nextLive(index, -1) === -1 ? 'hidden' : 'visible';
+            nextBtn.style.display = isLast ? 'none' : '';
+            submitBtn.style.display = isLast ? '' : 'none';
+
+            if (focus) {
+                const field = screen.items.map(el => el.querySelector && el.querySelector('input[type=text], input[type=email], input[type=url], input[type=tel], input[type=password], input[type=date], textarea, select')).find(Boolean);
+                if (field && !field.disabled) field.focus({ preventScroll: true });
+            }
+            if (form.getBoundingClientRect().top < 0) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function validateScreen() {
+            let ok = true;
+            screens[current].items.forEach(el => {
+                el.querySelectorAll && el.querySelectorAll('input, select, textarea').forEach(field => {
+                    const errors = validateField(field, form);
+                    showError(field, errors);
+                    if (errors.length) ok = false;
+                });
+                if (el.matches && el.matches('.checkbox-group[data-min-select], .checkbox-group[data-max-select]')) {
+                    const error = validateCheckboxGroup(el);
+                    showGroupError(el, error);
+                    if (error) ok = false;
+                }
+            });
+            if (!ok) {
+                const first = form.querySelector('.wtf-invalid');
+                if (first && first.focus) first.focus();
+            }
+            return ok;
+        }
+
+        function goNext() {
+            if (!validateScreen()) return;
+            const n = nextLive(current, 1);
+            if (n !== -1) show(n, true);
+        }
+        function goPrev() {
+            const p = nextLive(current, -1);
+            if (p !== -1) show(p, true);
+        }
+
+        prevBtn.addEventListener('click', goPrev);
+        nextBtn.addEventListener('click', goNext);
+
+        // Enter moves on from a short text field instead of submitting
+        form.addEventListener('keydown', e => {
+            if (e.key !== 'Enter' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'BUTTON') return;
+            if (e.target.tagName !== 'INPUT') return;
+            e.preventDefault();
+            if (nextLive(current, 1) === -1) form.requestSubmit ? form.requestSubmit() : submitBtn.click();
+            else goNext();
+        });
+
+        // Picking an answer to a single-choice question moves on by itself
+        let autoTimer = null;
+        form.addEventListener('change', e => {
+            const t = e.target;
+            if (t.type !== 'radio' || current < 0) return;
+            const q = screens[current].question;
+            if (!q || !q.contains(t)) return;
+            if (t.hasAttribute('data-other-toggle')) return; // "Other" needs typing first
+            if (nextLive(current, 1) === -1) return;
+            clearTimeout(autoTimer);
+            autoTimer = setTimeout(() => { if (screens[current].question === q) goNext(); }, 350);
+        });
+
+        // Before the final submit, make sure the last screen is valid
+        form.addEventListener('submit', e => {
+            if (current >= 0 && !validateScreen()) { e.preventDefault(); e.stopImmediatePropagation(); }
+        }, true);
+
+        // For editors: show the screen that holds a given element
+        form.wtfShowElement = el => {
+            const i = screens.findIndex(s => s.items.some(item => item === el || item.contains(el)));
+            if (i !== -1) show(i, false);
+            return i !== -1;
+        };
+
+        show(nextLive(-1, 1) === -1 ? 0 : nextLive(-1, 1), false);
+    }
+
     // Initialize validation on a form
     function initValidation(form) {
         // Prevent double-initialization
@@ -423,8 +623,10 @@
         initShuffle(form);
         initConditions(form);
 
-        // Initialize multi-step form navigation
-        if (form.classList.contains('wtf-multistep')) {
+        // One question per screen, or multi-step navigation
+        if (form.dataset.layout === 'one-at-a-time') {
+            initOneAtATime(form);
+        } else if (form.classList.contains('wtf-multistep')) {
             initMultiStep(form);
         }
 

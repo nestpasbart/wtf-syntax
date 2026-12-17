@@ -432,6 +432,25 @@ Email: [you@example.com]
 
 ---
 
+## 12. One Question at a Time
+
+Add `layout: one-at-a-time` to the frontmatter to show one question per screen, like Typeform.
+
+```
+---
+title: Team survey
+layout: one-at-a-time
+---
+```
+
+- Each question gets its own screen, together with any text right above it. Steps (`=== Title ===`) stay as sections and their titles show above each question.
+- Back and Next buttons, and Submit on the last screen. The progress bar counts screens.
+- Picking an answer to a single-choice question moves on by itself (not for "Other"). Enter moves on from a short text field.
+- Questions hidden by `@if` are skipped.
+- Editors can call `form.wtfShowElement(element)` to jump to the screen that holds an element.
+
+---
+
 ## Quick Reference Card
 
 ### Input Types

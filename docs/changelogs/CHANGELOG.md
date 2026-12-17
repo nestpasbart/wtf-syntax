@@ -6,6 +6,11 @@ Changes grouped by: `### Added` `### Changed` `### Fixed` `### Removed`
 
 ---
 
+## [1.3.0] - 2026-12-17
+
+### Added
+- `layout: one-at-a-time`: one question per screen, with Back/Next, auto-advance on single choice, Enter to continue, skip logic respected, and `form.wtfShowElement()` for editors
+
 ## [1.2.0] - 2026-12-17
 
 ### Added
