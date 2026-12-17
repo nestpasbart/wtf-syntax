@@ -6,7 +6,7 @@ Changes grouped by: `### Added` `### Changed` `### Fixed` `### Removed`
 
 ---
 
-## [Unreleased]
+## [1.1.0] - 2026-12-17
 
 ### Added
 - Skip logic: `@if <question> = A | B` / `!=` … `@end` blocks; hidden fields are disabled, skipped in validation and not sent
