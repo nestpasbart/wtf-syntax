@@ -80,6 +80,21 @@
 
     // Show/hide error message
     function showError(field, errors) {
+        // Radio buttons share one message per question, under the whole group
+        const group = field.type === 'radio' ? field.closest('.checkbox-group, .scale-field') : null;
+        if (group) {
+            const old = group.querySelector(':scope > .wtf-error');
+            if (old) old.remove();
+            field.classList.toggle('wtf-invalid', errors.length > 0);
+            group.classList.toggle('wtf-invalid', errors.length > 0);
+            if (errors.length > 0) {
+                const errorEl = document.createElement('div');
+                errorEl.className = 'wtf-error';
+                errorEl.textContent = errors[0];
+                group.appendChild(errorEl);
+            }
+            return;
+        }
         const existing = field.parentNode.querySelector('.wtf-error');
         if (existing) existing.remove();
 

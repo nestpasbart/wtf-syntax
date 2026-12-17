@@ -6,6 +6,11 @@ Changes grouped by: `### Added` `### Changed` `### Fixed` `### Removed`
 
 ---
 
+## [1.3.1] - 2026-12-17
+
+### Fixed
+- Required radio questions showed the error next to every option; now one message under the question
+
 ## [1.3.0] - 2026-12-17
 
 ### Added
