@@ -18,17 +18,18 @@ next.click(); t('required question blocks Next', label()[0].startsWith('Which be
 const pickIn=(i)=>{const r=visibleQs()[0].querySelectorAll('input[type=radio]')[i]; r.checked=true; r.dispatchEvent(new w.Event('change',{bubbles:true}));};
 pickIn(0);
 setTimeout(()=>{
-  t('picking an answer auto-advances', label()[0].startsWith('About how many developers'));
+  t('picking an answer does not advance', label()[0].startsWith('Which best describes your role')); next.click();
+  t('Next goes on after picking', label()[0].startsWith('About how many developers'));
   prev.click(); t('Back works', label()[0].startsWith('Which best describes your role'));
   // walk forward to the 30-days question by answering
   let guard=0;
   const step=()=>{ const q=visibleQs()[0]; if(!q) {next.click();return;} const r=q.querySelector('input[type=radio]:not([data-other-toggle])'); if(r){r.checked=true;r.dispatchEvent(new w.Event('change',{bubbles:true}));} next.click(); };
   while(!label()[0]?.startsWith('In the last 30 days') && guard++<30) step();
   t('reached the 30-days question', label()[0]?.startsWith('In the last 30 days'));
-  const never=[...visibleQs()[0].querySelectorAll('input')].find(x=>x.value==='Never'); never.checked=true; never.dispatchEvent(new w.Event('change',{bubbles:true}));
+  const never=[...visibleQs()[0].querySelectorAll('input')].find(x=>x.value==='Never'); never.checked=true; never.dispatchEvent(new w.Event('change',{bubbles:true})); next.click();
   setTimeout(()=>{
     t('"Never" skips both follow-ups', label()[0]?.startsWith('Which best describes your Dev seats'));
-    prev.click(); const once=[...visibleQs()[0].querySelectorAll('input')].find(x=>x.value==='Once'); once.checked=true; once.dispatchEvent(new w.Event('change',{bubbles:true}));
+    prev.click(); const once=[...visibleQs()[0].querySelectorAll('input')].find(x=>x.value==='Once'); once.checked=true; once.dispatchEvent(new w.Event('change',{bubbles:true})); next.click();
     setTimeout(()=>{
       t('"Once" shows follow-up', label()[0]?.startsWith('Think of the most recent time'));
       let g=0; while(sub.style.display==='none' && g++<30) step();

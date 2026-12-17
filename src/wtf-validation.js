@@ -568,9 +568,9 @@ form[data-layout="one-at-a-time"] .wtf-screen-enter { animation: wtfScreenIn .25
             else goNext();
         });
 
-        // Picking an answer to a single-choice question moves on by itself
+        // Opt-in (auto-advance: true): picking a single-choice answer moves on by itself
         let autoTimer = null;
-        form.addEventListener('change', e => {
+        if (form.dataset.autoAdvance === 'true') form.addEventListener('change', e => {
             const t = e.target;
             if (t.type !== 'radio' || current < 0) return;
             const q = screens[current].question;

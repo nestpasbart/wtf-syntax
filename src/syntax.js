@@ -116,6 +116,8 @@ class WTFScriptEngine {
         if (metadata.thanks) formAttrs += ` data-thanks="${escapeAttr(metadata.thanks)}"`;
         // layout: one-at-a-time -> the runtime shows one question per screen
         if (metadata.layout) formAttrs += ` data-layout="${escapeAttr(metadata.layout)}"`;
+        // auto-advance: true -> picking a single-choice answer moves to the next question
+        if (String(metadata['auto-advance']).toLowerCase() === 'true') formAttrs += ` data-auto-advance="true"`;
 
         // Form tag - validation handled by wtf-validation.js
         let output = context.isMultiStep

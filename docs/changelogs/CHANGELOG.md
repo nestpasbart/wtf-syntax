@@ -6,6 +6,11 @@ Changes grouped by: `### Added` `### Changed` `### Fixed` `### Removed`
 
 ---
 
+## [1.3.2] - 2026-12-17
+
+### Changed
+- One question at a time no longer jumps to the next question when an answer is picked; opt in with `auto-advance: true`
+
 ## [1.3.1] - 2026-12-17
 
 ### Fixed
