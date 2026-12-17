@@ -1,0 +1,144 @@
+---
+title: How to keep your costs down and handover up
+action: PASTE-THE-ANSWERS-WEB-APP-URL-HERE
+action-contact: PASTE-THE-CONTACT-WEB-APP-URL-HERE
+thanks: Thank you! If you left your email address, you'll get the report as soon as it's ready.
+---
+
+=== Introduction ===
+
+# How to keep your costs down and handover up
+
+Supported by Design, a think tank on design operations, is researching how designs get from designers to developers in larger teams. It takes about 5 minutes.
+
+Results are only reported as totals, never with names of people or organisations. Everyone who finishes gets the report **How to keep your costs down and handover up**.
+
+Some questions ask for numbers. If you can look them up in your Figma admin settings, please do. If not, an estimate is fine and you can say so.
+
+=== About you ===
+
+Which best describes your role?*:
+- ( ) Design lead or design manager
+- ( ) DesignOps
+- ( ) Figma admin
+- ( ) Product leader
+- ( ) Engineering manager or CTO
+- ( ) Designer
+- ( ) Developer
+- (?) Other [Your role]
+
+About how many developers work in your organisation?*: "Front-end, back-end, full-stack and mobile together"
+- ( ) Fewer than 20
+- ( ) 20–49
+- ( ) 50–99
+- ( ) 100–249
+- ( ) 250 or more
+- ( ) I don't know
+
+Which Figma plan does your organisation use?*:
+- ( ) Professional
+- ( ) Organization
+- ( ) Enterprise
+- ( ) We don't use Figma
+- ( ) I don't know
+
+=== Dev seats ===
+
+How does a developer get a Dev seat in your organisation?*:
+- ( ) Every developer gets one by default
+- ( ) Developers ask for one when they need it
+- ( ) Only certain roles get one
+- ( ) I don't know
+- (?) Other [Please describe]
+
+How many Dev seats does your organisation have right now?: [e.g. 40] "Leave empty if you don't know"
+
+Where does this number come from?:
+- ( ) I looked it up
+- ( ) It's an estimate
+
+How many of those Dev seats were used in the last 30 days?: [e.g. 25] "Leave empty if you don't know"
+
+Where does this number come from?:
+- ( ) I looked it up
+- ( ) It's an estimate
+- ( ) Our admin settings don't show this
+- ( ) I don't know
+
+Think of the last time a developer in your team opened a design in Figma. What did they use it for?: (shuffle) "Choose all that apply"
+- [ ] Look up measurements and spacing
+- [ ] Look up colours, type or variables
+- [ ] Download images or icons
+- [ ] Read notes or annotations from the designer
+- [ ] Copy code snippets or use Code Connect
+- [ ] Connect Figma to their code editor or an AI tool
+- [ ] Check whether the design was ready to build
+- [ ] I don't know ~pin
+- [?] Other [Please describe]
+
+=== Building from designs ===
+
+In the last 30 days, how many times did a developer in your team build something from a design that wasn't final?*: "For example work in progress, an older version, or an option that was dropped"
+- ( ) Never
+- ( ) Once
+- ( ) 2–3 times
+- ( ) 4 times or more
+- ( ) I don't know
+
+@if above != Never | I don't know
+
+Think of the most recent time. Roughly how much work did it take to fix?:
+- ( ) Less than 2 hours
+- ( ) 2 to 8 hours
+- ( ) 1 to 3 days
+- ( ) More than 3 days
+- ( ) I don't know
+
+In that most recent case, how did the developer end up at that design?:
+- ( ) They found it in Figma themselves
+- ( ) A designer sent them the link
+- ( ) It was linked in a ticket or story
+- ( ) It came from older documentation
+- ( ) I don't know
+- (?) Other [Please describe]
+
+@end
+
+=== Tools and decisions ===
+
+Which best describes your Dev seats right now?*:
+- ( ) We have more than we need
+- ( ) We have about as many as we need
+- ( ) We have just enough, with no room to spare
+- ( ) We have too few, some developers wait or work without one
+- ( ) We move seats between people when needed
+- ( ) I don't know
+- (?) Other [Please describe]
+
+In the last 12 months, was anyone in your organisation asked to reduce software or licence costs?*:
+- ( ) Yes, I was
+- ( ) Yes, someone else was
+- ( ) No
+- ( ) I don't know
+
+Who decides on spending for design and development tools in your organisation?*:
+- ( ) I do
+- ( ) A design lead or manager
+- ( ) A product leader
+- ( ) An engineering manager or CTO
+- ( ) Procurement or IT
+- ( ) I don't know
+- (?) Other [Please describe]
+
+=== Get the report ===
+
+These details are stored separately from your answers, so they can't be linked to them.
+
+@store contact
+
+Email address to receive the report: [you@example.com] "Optional. Only used to send you the report."
+
+Follow-up:
+- [ ] You may contact me for a 30-minute conversation about handoff
+
+@end

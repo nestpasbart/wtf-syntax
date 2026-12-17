@@ -372,6 +372,66 @@ These are validated automatically based on input type:
 
 ---
 
+## 9. Skip Logic
+
+Wrap questions in `@if` … `@end` to show them only for certain answers. Hidden questions are not required, not validated and not sent.
+
+```
+In the last 30 days, did this happen?*:
+- ( ) Never
+- ( ) Once
+- ( ) More often
+- ( ) I don't know
+
+@if above != Never | I don't know
+How much work did it take to fix?:
+- ( ) Less than 2 hours
+- ( ) More than 2 hours
+@end
+```
+
+- `above` (or `previous`) means the question right before the block. You can also name a question by its label: `@if Which plan do you use? = Enterprise`.
+- `=` shows the block when the answer is one of the values; `!=` when it is none of them. Separate values with `|`.
+- The block stays hidden until the question is answered. Blocks can be nested; a block ends at `@end` or at the next step.
+
+## 10. Shuffled Options
+
+Add `shuffle` to a group header to show the options in a random order for each respondent. Mark options that should stay at the end with `~pin`. "Other" options (`[?]` / `(?)`) are always pinned.
+
+```
+What did they use it for?: (shuffle) "Choose all that apply"
+- [ ] Look up spacing
+- [ ] Download icons
+- [ ] I don't know ~pin
+- [?] Other
+```
+
+Combine with limits: `(min:1, max:3, shuffle)`.
+
+## 11. Separate Storage
+
+Wrap fields in `@store <name>` … `@end` to send them to a different endpoint than the other answers, for example contact details that must not be stored with survey answers.
+
+```
+---
+action: https://script.google.com/macros/s/ANSWERS/exec
+action-contact: https://script.google.com/macros/s/CONTACTS/exec
+thanks: Thanks, your answers have been sent.
+---
+
+@store contact
+Email: [you@example.com]
+- [ ] You may contact me
+@end
+```
+
+- `action` receives everything outside `@store` blocks; `action-<name>` receives the fields of `@store <name>`. Each is posted separately, with nothing that links the two. Empty sets are not sent.
+- `thanks` sets the message shown after sending.
+- The `wtf:validated` event carries `detail.buckets`. Call `event.preventDefault()` to send them yourself.
+- For Google Sheets, see `docs/integrations/google-sheets.gs`.
+
+---
+
 ## Quick Reference Card
 
 ### Input Types

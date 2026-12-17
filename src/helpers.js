@@ -36,13 +36,27 @@ function extractHelperText(text) {
 
 // Generate unique field name, appending counter if duplicate
 function getUniqueName(baseName, context) {
+    let uniqueName = baseName;
     if (!context.usedNames[baseName]) {
         context.usedNames[baseName] = 1;
-        return baseName;
+    } else {
+        // Name exists, increment counter and append
+        const counter = ++context.usedNames[baseName];
+        uniqueName = `${baseName}_${counter}`;
     }
-
-    // Name exists, increment counter and append
-    const counter = ++context.usedNames[baseName];
-    const uniqueName = `${baseName}_${counter}`;
+    // Remember the most recent field, so "@if above ..." can refer to it
+    context.lastField = uniqueName;
     return uniqueName;
+}
+
+// Splits "I don't know ~pin" into { label: "I don't know", pin: true }
+// A pinned option keeps its place at the end when a group is shuffled
+function extractPin(text) {
+    const m = text.match(/^(.*?)\s+~pin$/);
+    return m ? { label: m[1], pin: true } : { label: text, pin: false };
+}
+
+// Escape a value for use inside a double-quoted HTML attribute
+function escapeAttr(text) {
+    return String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 }

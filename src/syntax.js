@@ -88,7 +88,9 @@ class WTFScriptEngine {
             groupOpen: false, // Track if we have an open form-group div
             steps: [], // Track step titles for multi-step forms
             currentStep: 0, // Current step index
-            isMultiStep: false // Whether this is a multi-step form
+            isMultiStep: false, // Whether this is a multi-step form
+            blocks: [], // Open @if / @store blocks
+            lastField: null // Most recent field name, for "@if above"
         };
 
         // First pass: detect if this is a multi-step form
@@ -100,10 +102,23 @@ class WTFScriptEngine {
             }
         }
 
+        // Separate storage: "@store name" blocks send their fields to their own endpoint
+        const hasStore = lines.some(l => /^@store\s+[\w-]+\s*$/.test(l.trim()));
+        let formAttrs = '';
+        if (hasStore) {
+            formAttrs += ' data-wtf-split="true"';
+            for (const [key, value] of Object.entries(metadata)) {
+                // action -> main endpoint, action-contact -> endpoint for "@store contact"
+                const m = key.match(/^action(?:-([\w-]+))?$/);
+                if (m && value) formAttrs += ` data-endpoint-${m[1] || 'main'}="${escapeAttr(value)}"`;
+            }
+        }
+        if (metadata.thanks) formAttrs += ` data-thanks="${escapeAttr(metadata.thanks)}"`;
+
         // Form tag - validation handled by wtf-validation.js
         let output = context.isMultiStep
-            ? `<form action="#" method="POST" class="wtf-multistep" data-step="0">\n`
-            : `<form action="#" method="POST">\n`;
+            ? `<form action="#" method="POST" class="wtf-multistep" data-step="0"${formAttrs}>\n`
+            : `<form action="#" method="POST"${formAttrs}>\n`;
 
         // Add progress indicator for multi-step forms (will be populated by JS)
         if (context.isMultiStep) {
@@ -112,6 +127,22 @@ class WTFScriptEngine {
 
         let stepContent = '';
         let stepOpen = false;
+
+        // Write HTML into the current step (multi-step) or straight into the form
+        const emit = (html) => {
+            if (context.isMultiStep && stepOpen) stepContent += html;
+            else output += html;
+        };
+        const closeGroup = () => {
+            if (context.groupOpen) { emit(`</div>\n`); context.groupOpen = false; }
+        };
+        const closeBlocks = () => {
+            closeGroup();
+            while (context.blocks.length) { context.blocks.pop(); emit(`</div>\n`); }
+        };
+        const ifRegex = /^@if\s+(.+?)\s*(!=|=)\s*(.+)$/;
+        const storeRegex = /^@store\s+([\w-]+)$/;
+        const endRegex = /^@end$/;
 
         for (let i = 0; i < lines.length; i++) {
             let line = lines[i].trim();
@@ -127,11 +158,8 @@ class WTFScriptEngine {
             if (stepMatch && context.isMultiStep) {
                 // Close previous step if open
                 if (stepOpen) {
-                    // Close any open group
-                    if (context.groupOpen) {
-                        stepContent += `</div>\n`;
-                        context.groupOpen = false;
-                    }
+                    // Close any open group and any @if/@store block left open
+                    closeBlocks();
                     // Add navigation buttons
                     stepContent += this.renderStepNav(context.currentStep, context.steps.length);
                     output += stepContent + `</div>\n`;
@@ -165,6 +193,29 @@ class WTFScriptEngine {
                 stepOpen = true;
             }
 
+            // Block directives: @if <field> = A | B, @if <field> != A, @store <name>, @end
+            const ifMatch = line.match(ifRegex);
+            const storeMatch = line.match(storeRegex);
+            if (ifMatch || storeMatch || endRegex.test(line)) {
+                closeGroup();
+                if (ifMatch) {
+                    const ref = ifMatch[1].trim();
+                    // "above" (or "previous") = the question right before this block
+                    const field = /^(above|previous)$/i.test(ref) ? (context.lastField || '') : slugify(ref);
+                    const values = ifMatch[3].split('|').map(v => v.trim()).filter(Boolean);
+                    const op = ifMatch[2] === '!=' ? 'ne' : 'eq';
+                    context.blocks.push('if');
+                    emit(`<div class="wtf-cond" data-if-field="${escapeAttr(field)}" data-if-op="${op}" data-if-values="${escapeAttr(JSON.stringify(values))}" data-wtf-line="${srcLine}" hidden>\n`);
+                } else if (storeMatch) {
+                    context.blocks.push('store');
+                    emit(`<div class="wtf-store" data-store="${storeMatch[1]}" data-wtf-line="${srcLine}">\n`);
+                } else if (context.blocks.length) {
+                    context.blocks.pop();
+                    emit(`</div>\n`);
+                }
+                continue;
+            }
+
             // Check if we need to close a group (when line is not a radio/checkbox item)
             const isRadioOrCheckbox = /^-\s[\[\(]/.test(line);
             if (context.groupOpen && !isRadioOrCheckbox) {
@@ -192,14 +243,8 @@ class WTFScriptEngine {
             }
         }
 
-        // Close any open group at the end
-        if (context.groupOpen) {
-            if (context.isMultiStep && stepOpen) {
-                stepContent += `</div>\n`;
-            } else {
-                output += `</div>\n`;
-            }
-        }
+        // Close any open group and blocks at the end
+        closeBlocks();
 
         // Close last step if multi-step
         if (context.isMultiStep && stepOpen) {

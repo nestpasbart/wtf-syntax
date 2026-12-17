@@ -35,7 +35,7 @@ const syntaxRules = [
             const id = (context.group ? context.group.slug : '') + '_' + slugify(label);
 
             return `
-            <div class="check-item other-option">
+            <div class="check-item other-option" data-pin>
                 <input type="checkbox" name="${name}" id="${id}" value="other" data-other-toggle>
                 <label for="${id}">${parseInline(label)}</label>
                 <input type="text" name="${textName}" class="other-input" placeholder="${placeholder}" disabled>
@@ -60,7 +60,7 @@ const syntaxRules = [
             const id = (context.group ? context.group.slug : 'radio') + '_' + slugify(label);
 
             return `
-            <div class="radio-item other-option">
+            <div class="radio-item other-option" data-pin>
                 <input type="radio" name="${name}" id="${id}" value="other" ${req} data-other-toggle>
                 <label for="${id}">${parseInline(label)}</label>
                 <input type="text" name="${textName}" class="other-input" placeholder="${placeholder}" disabled>
@@ -74,14 +74,14 @@ const syntaxRules = [
         regex: /^-\s\[(x|\s)\]\s(.*)/,
         render: (match, context) => {
             const checked = match[1] === 'x' ? 'checked' : '';
-            const label = match[2];
+            const { label, pin } = extractPin(match[2]);
             // Uses the last group label seen (context.group) or a slug of the label
             const name = context.group ? context.group.slug + '[]' : slugify(label);
             const id = (context.group ? context.group.slug : '') + '_' + slugify(label);
 
             return `
-            <div class="check-item">
-                <input type="checkbox" name="${name}" id="${id}" ${checked}>
+            <div class="check-item"${pin ? ' data-pin' : ''}>
+                <input type="checkbox" name="${name}" id="${id}" value="${escapeAttr(label)}" ${checked}>
                 <label for="${id}">${parseInline(label)}</label>
             </div>`;
         }
@@ -93,15 +93,15 @@ const syntaxRules = [
         regex: /^-\s\((x|\s)\)\s(.*)/,
         render: (match, context) => {
             const checked = match[1] === 'x' ? 'checked' : '';
-            const label = match[2];
+            const { label, pin } = extractPin(match[2]);
             // Radios need a group name to work (toggling). Defaults to 'radio_group' if no header found.
             const name = context.group ? context.group.slug : 'radio_group';
             const req = (context.group && context.group.required) ? 'required' : '';
             const id = (context.group ? context.group.slug : 'radio') + '_' + slugify(label);
 
             return `
-            <div class="radio-item">
-                <input type="radio" name="${name}" id="${id}" value="${label}" ${checked} ${req}>
+            <div class="radio-item"${pin ? ' data-pin' : ''}>
+                <input type="radio" name="${name}" id="${id}" value="${escapeAttr(label)}" ${checked} ${req}>
                 <label for="${id}">${parseInline(label)}</label>
             </div>`;
         }
@@ -323,6 +323,8 @@ const syntaxRules = [
                 if (minMatch) minSelect = parseInt(minMatch[1]);
                 if (maxMatch) maxSelect = parseInt(maxMatch[1]);
             }
+            // "shuffle" puts the options in a random order for each respondent
+            const shuffle = /\bshuffle\b/.test(limitsString);
 
             // Generate unique name for this group (handles duplicate question labels)
             const baseSlug = slugify(label);
@@ -356,6 +358,7 @@ const syntaxRules = [
             let dataAttrs = '';
             if (minSelect !== null) dataAttrs += ` data-min-select="${minSelect}"`;
             if (maxSelect !== null) dataAttrs += ` data-max-select="${maxSelect}"`;
+            if (shuffle) dataAttrs += ` data-shuffle`;
 
             // Open the form-group div but don't close it (will be closed when group ends)
             return `<div class="form-group checkbox-group"${dataAttrs}><label>${parseInline(label)}${isReq ? '<span class="req-star">*</span>' : ''}</label>${helperHTML}`;

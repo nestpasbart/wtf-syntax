@@ -9,4 +9,11 @@ Changes grouped by: `### Added` `### Changed` `### Fixed` `### Removed`
 ## [Unreleased]
 
 ### Added
+- Skip logic: `@if <question> = A | B` / `!=` … `@end` blocks; hidden fields are disabled, skipped in validation and not sent
+- Shuffled options: `(shuffle)` on group headers, `~pin` to keep an option at the end; "Other" options are pinned
+- Separate storage: `@store <name>` … `@end` with `action-<name>:` endpoints; each set is posted on its own, `thanks:` message
+- Google Sheets receiver script in `docs/integrations/google-sheets.gs`
+
+### Changed
+- Checkboxes now send their label as value instead of `on`
 - Project boilerplate initialised

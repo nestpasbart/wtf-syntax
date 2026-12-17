@@ -24,6 +24,11 @@ function highlightSyntax(text) {
             return `<span class="token frontmatter">${result}</span>`;
         }
 
+        // 1b. Block directives (@if, @store, @end)
+        if (/^@(if|store|end)\b/.test(result.trim())) {
+            return result.replace(/^(\s*@\w+)/, '<span class="token directive">$1</span>');
+        }
+
         // 2. Headers (# ## ###) - only highlight the # symbols
         if (/^#+\s/.test(result)) {
             return result.replace(/^(#+)/, '<span class="token header">$1</span>');
@@ -36,12 +41,16 @@ function highlightSyntax(text) {
 
         // 4. Checkboxes - [ ] or - [x] - only highlight - [ ] or - [x]
         if (/^-\s\[(x|\s)\]/.test(result)) {
-            return result.replace(/(-\s\[)(x|\s)(\])/, '<span class="token checkbox">$1$2$3</span>');
+            return result
+                .replace(/(-\s\[)(x|\s)(\])/, '<span class="token checkbox">$1$2$3</span>')
+                .replace(/(\s~pin)$/, '<span class="token directive">$1</span>');
         }
 
         // 5. Radio Buttons - ( ) or - (x) - only highlight - ( ) or - (x)
         if (/^-\s\((x|\s)\)/.test(result)) {
-            return result.replace(/(-\s\()(x|\s)(\))/, '<span class="token radio">$1$2$3</span>');
+            return result
+                .replace(/(-\s\()(x|\s)(\))/, '<span class="token radio">$1$2$3</span>')
+                .replace(/(\s~pin)$/, '<span class="token directive">$1</span>');
         }
 
         // 6. Select Dropdowns - Label: {Opt1, Opt2} - highlight * : and { }

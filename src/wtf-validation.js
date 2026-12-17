@@ -51,6 +51,8 @@
 
     // Validate a single field
     function validateField(field, form) {
+        // Disabled fields (hidden by @if, or an unused "Other" box) are not checked or sent
+        if (field.disabled) return [];
         const value = field.value;
         const errors = [];
 
@@ -179,6 +181,7 @@
         // Validate checkbox groups
         const groups = step.querySelectorAll('.checkbox-group[data-min-select], .checkbox-group[data-max-select]');
         groups.forEach(group => {
+            if (isHiddenByCondition(group)) return;
             const error = validateCheckboxGroup(group);
             showGroupError(group, error);
             if (error) hasErrors = true;
@@ -259,6 +262,125 @@
         }
     }
 
+
+    // ---------- Conditional blocks (@if ... @end) ----------
+
+    function isHiddenByCondition(el) {
+        const cond = el.closest('.wtf-cond');
+        return !!(cond && cond.hidden) || !!(cond && cond.parentElement && isHiddenByCondition(cond.parentElement));
+    }
+
+    // Current answer(s) of a field, by name. Disabled fields count as unanswered.
+    function getAnswers(form, name) {
+        const fields = Array.from(form.querySelectorAll(`[name="${name}"], [name="${name}[]"]`))
+            .filter(f => !f.disabled);
+        const answers = [];
+        fields.forEach(f => {
+            if (f.type === 'radio' || f.type === 'checkbox') {
+                if (f.checked) answers.push(f.value);
+            } else if (f.value !== '') {
+                answers.push(f.value);
+            }
+        });
+        return answers;
+    }
+
+    function evaluateCondition(form, cond) {
+        const answers = getAnswers(form, cond.dataset.ifField);
+        if (answers.length === 0) return false; // Unanswered: keep the block hidden
+        let values = [];
+        try { values = JSON.parse(cond.dataset.ifValues || '[]'); } catch (e) {}
+        const norm = v => String(v).trim().toLowerCase();
+        const wanted = values.map(norm);
+        const hit = answers.some(a => wanted.includes(norm(a)));
+        return cond.dataset.ifOp === 'ne' ? !hit : hit;
+    }
+
+    function updateConditions(form) {
+        const conds = Array.from(form.querySelectorAll('.wtf-cond'));
+        // Two passes so nested blocks settle after their parent changes
+        for (let pass = 0; pass < 2; pass++) {
+            conds.forEach(cond => { cond.hidden = !evaluateCondition(form, cond); });
+            form.querySelectorAll('.wtf-cond input, .wtf-cond select, .wtf-cond textarea').forEach(field => {
+                const off = isHiddenByCondition(field);
+                if (off && !field.disabled) {
+                    field.disabled = true;
+                    field.dataset.wtfCondOff = '1';
+                    showError(field, []);
+                } else if (!off && field.dataset.wtfCondOff) {
+                    field.disabled = false;
+                    delete field.dataset.wtfCondOff;
+                }
+            });
+        }
+    }
+
+    function initConditions(form) {
+        if (!form.querySelector('.wtf-cond')) return;
+        const update = () => updateConditions(form);
+        form.addEventListener('change', update);
+        form.addEventListener('input', update);
+        update();
+    }
+
+    // ---------- Shuffled options (Label: (shuffle)) ----------
+
+    function initShuffle(form) {
+        form.querySelectorAll('.checkbox-group[data-shuffle]').forEach(group => {
+            const items = Array.from(group.children).filter(el =>
+                el.classList.contains('check-item') || el.classList.contains('radio-item'));
+            const movable = items.filter(el => !el.hasAttribute('data-pin'));
+            const pinned = items.filter(el => el.hasAttribute('data-pin'));
+            for (let i = movable.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [movable[i], movable[j]] = [movable[j], movable[i]];
+            }
+            // Shuffled options first, pinned ones (Other, I don't know) stay at the end
+            movable.concat(pinned).forEach(el => group.appendChild(el));
+        });
+    }
+
+    // ---------- Separate storage (@store name ... @end) ----------
+
+    // Splits the answers into one set per destination: "main" plus one per @store block
+    function collectBuckets(form) {
+        const buckets = {};
+        Array.from(form.elements).forEach(field => {
+            if (!field.name || field.disabled) return;
+            if (['submit', 'button', 'reset', 'file'].includes(field.type)) return;
+            if ((field.type === 'radio' || field.type === 'checkbox') && !field.checked) return;
+            if (field.value === '') return;
+            const store = field.closest('.wtf-store');
+            const bucket = store ? store.dataset.store : 'main';
+            buckets[bucket] = buckets[bucket] || new URLSearchParams();
+            buckets[bucket].append(field.name.replace(/\[\]$/, ''), field.value);
+        });
+        return buckets;
+    }
+
+    // Sends each set to its own endpoint, so answers and contact details never travel together
+    async function sendBuckets(form, buckets) {
+        const method = 'POST';
+        const sends = Object.entries(buckets).map(([name, params]) => {
+            const url = form.getAttribute(`data-endpoint-${name}`);
+            if (!url) {
+                console.warn(`WTF: no endpoint for "${name}". Add "action${name === 'main' ? '' : '-' + name}:" to the frontmatter.`);
+                return Promise.resolve();
+            }
+            // no-cors so Google Apps Script web apps and similar endpoints accept it
+            return fetch(url, { method, body: params, mode: 'no-cors' });
+        });
+        await Promise.all(sends);
+    }
+
+    function showThanks(form) {
+        const message = form.dataset.thanks || 'Thank you, your answers have been sent.';
+        const box = document.createElement('div');
+        box.className = 'wtf-thanks';
+        box.textContent = message;
+        form.replaceWith(box);
+    }
+
     // Initialize validation on a form
     function initValidation(form) {
         // Prevent double-initialization
@@ -297,6 +419,10 @@
         // Handle "Other" option toggles
         initOtherOptions(form);
 
+        // Skip logic and shuffled options
+        initShuffle(form);
+        initConditions(form);
+
         // Initialize multi-step form navigation
         if (form.classList.contains('wtf-multistep')) {
             initMultiStep(form);
@@ -320,6 +446,7 @@
             // Validate checkbox groups with selection limits
             const groups = this.querySelectorAll('.checkbox-group[data-min-select], .checkbox-group[data-max-select]');
             groups.forEach(group => {
+                if (isHiddenByCondition(group)) return;
                 const error = validateCheckboxGroup(group);
                 showGroupError(group, error);
                 if (error) hasErrors = true;
@@ -329,8 +456,29 @@
                 const firstInvalid = this.querySelector('.wtf-invalid');
                 if (firstInvalid) firstInvalid.focus();
             } else {
-                // Dispatch custom event for successful validation
-                this.dispatchEvent(new CustomEvent('wtf:validated', { bubbles: true }));
+                const split = this.dataset.wtfSplit === 'true';
+                const buckets = split ? collectBuckets(this) : null;
+                // Dispatch custom event for successful validation.
+                // For split forms, call event.preventDefault() to send the buckets yourself.
+                const proceed = this.dispatchEvent(new CustomEvent('wtf:validated', {
+                    bubbles: true,
+                    cancelable: split,
+                    detail: { buckets }
+                }));
+                if (split && proceed) {
+                    const form = this;
+                    const btns = form.querySelectorAll('button[type="submit"]');
+                    btns.forEach(b => { b.disabled = true; });
+                    sendBuckets(form, buckets)
+                        .then(() => {
+                            form.dispatchEvent(new CustomEvent('wtf:submitted', { bubbles: true, detail: { buckets } }));
+                            showThanks(form);
+                        })
+                        .catch(err => {
+                            console.error('WTF: sending failed', err);
+                            btns.forEach(b => { b.disabled = false; });
+                        });
+                }
             }
         });
 
@@ -341,6 +489,6 @@
         document.querySelectorAll('form').forEach(initValidation);
     });
 
-    window.WTFValidation = { init: initValidation, validateField };
+    window.WTFValidation = { init: initValidation, validateField, updateConditions, collectBuckets };
 
 })();
